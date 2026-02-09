@@ -24,8 +24,9 @@ export function useGoogleSheetsData(apiUrl: string): UseGoogleSheetsDataResult {
       let timeoutId: NodeJS.Timeout | null = null;
       try {
         console.log(
-          `Attempt ${attempt + 1}/${retries} - Fetching from ${apiUrl}`,
+          `Attempt ${attempt + 1}/${retries} - Fetching from Google Apps Script...`,
         );
+        console.log(`URL: ${apiUrl}`);
 
         const controller = new AbortController();
         timeoutId = setTimeout(() => {
@@ -42,17 +43,34 @@ export function useGoogleSheetsData(apiUrl: string): UseGoogleSheetsDataResult {
           },
         });
 
+        console.log(`Response status: ${response.status} ${response.statusText}`);
+        console.log(`Response headers:`, {
+          contentType: response.headers.get("content-type"),
+          contentLength: response.headers.get("content-length"),
+        });
+
         if (timeoutId) clearTimeout(timeoutId);
 
         if (!response.ok) {
           const contentType = response.headers.get("content-type");
           let errorData: any = {};
-          if (contentType?.includes("application/json")) {
-            errorData = await response.json().catch(() => ({}));
+          let responseText = "";
+
+          try {
+            responseText = await response.text();
+            console.log(`Response body: ${responseText.substring(0, 500)}`);
+
+            if (contentType?.includes("application/json")) {
+              errorData = JSON.parse(responseText);
+            }
+          } catch (e) {
+            console.error("Could not parse response:", e);
           }
+
+          const errorMsg = `Google Apps Script returned ${response.status} ${response.statusText}. URL: ${apiUrl}`;
+          console.error(errorMsg, errorData);
           throw new Error(
-            errorData.error ||
-              `API Error: ${response.status} ${response.statusText}`,
+            errorData.error || errorMsg,
           );
         }
 

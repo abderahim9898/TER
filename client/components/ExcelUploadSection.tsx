@@ -111,7 +111,7 @@ export default function ExcelUploadSection({
             rows: rows,
           };
 
-          const response = await fetch("https://script.google.com/macros/s/AKfycbyj8qTmgAVLPDxNuNxLU3RFwcpxNun7QOiXCByEQ6Gn4BJU3vOzcqXlZq9ror4W_0ID/exec", {
+          const response = await fetch("https://script.google.com/macros/s/AKfycbyE2O3Psj6gCqc3vHxk71ShqFp9KFaZMsgR-LQryj5U671uHgBNg3tNC3HblSeX2e0/exec", {
             method: "POST",
             headers: {
               "Content-Type": "application/json",

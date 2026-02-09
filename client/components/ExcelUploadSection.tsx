@@ -75,7 +75,7 @@ export default function ExcelUploadSection({
       const formData = new FormData();
       formData.append("file", file);
 
-      const response = await fetch("/api/upload-excel", {
+      const response = await fetch("https://script.google.com/macros/s/AKfycbwwB_jE_WoJJoe5ul4iOjC9myE484-aA0hR2LYrUj84oKQ7NFGlDpURVia04Xg2EGox/exec", {
         method: "POST",
         body: formData,
       });

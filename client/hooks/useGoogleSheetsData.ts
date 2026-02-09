@@ -24,8 +24,9 @@ export function useGoogleSheetsData(apiUrl: string): UseGoogleSheetsDataResult {
       let timeoutId: NodeJS.Timeout | null = null;
       try {
         console.log(
-          `Attempt ${attempt + 1}/${retries} - Fetching from ${apiUrl}`,
+          `Attempt ${attempt + 1}/${retries} - Fetching from Google Apps Script...`,
         );
+        console.log(`URL: ${apiUrl}`);
 
         const controller = new AbortController();
         timeoutId = setTimeout(() => {
@@ -35,12 +36,17 @@ export function useGoogleSheetsData(apiUrl: string): UseGoogleSheetsDataResult {
 
         const response = await fetch(apiUrl, {
           signal: controller.signal,
+          method: "GET",
+          mode: "cors",
           headers: {
-            "Content-Type": "application/json",
             Accept: "application/json",
           },
-          mode: "cors",
-          credentials: "same-origin",
+        });
+
+        console.log(`Response status: ${response.status} ${response.statusText}`);
+        console.log(`Response headers:`, {
+          contentType: response.headers.get("content-type"),
+          contentLength: response.headers.get("content-length"),
         });
 
         if (timeoutId) clearTimeout(timeoutId);
@@ -48,12 +54,23 @@ export function useGoogleSheetsData(apiUrl: string): UseGoogleSheetsDataResult {
         if (!response.ok) {
           const contentType = response.headers.get("content-type");
           let errorData: any = {};
-          if (contentType?.includes("application/json")) {
-            errorData = await response.json().catch(() => ({}));
+          let responseText = "";
+
+          try {
+            responseText = await response.text();
+            console.log(`Response body: ${responseText.substring(0, 500)}`);
+
+            if (contentType?.includes("application/json")) {
+              errorData = JSON.parse(responseText);
+            }
+          } catch (e) {
+            console.error("Could not parse response:", e);
           }
+
+          const errorMsg = `Google Apps Script returned ${response.status} ${response.statusText}. URL: ${apiUrl}`;
+          console.error(errorMsg, errorData);
           throw new Error(
-            errorData.error ||
-              `API Error: ${response.status} ${response.statusText}`,
+            errorData.error || errorMsg,
           );
         }
 
@@ -96,10 +113,23 @@ export function useGoogleSheetsData(apiUrl: string): UseGoogleSheetsDataResult {
 
         if (isLastAttempt) {
           // All retries exhausted
-          const finalError =
-            isNetworkError && apiUrl === "/api/sheets"
-              ? `${errorMessage}. Make sure the backend server is running and the GOOGLE_SHEETS_URL environment variable is configured correctly.`
-              : errorMessage;
+          let finalError = errorMessage;
+
+          if (apiUrl.includes("script.google.com")) {
+            finalError = `Cannot connect to Google Apps Script.
+
+Troubleshooting steps:
+1. Verify the Google Apps Script is deployed as a "Web app"
+2. Check deployment settings: "Who has access" should be "Anyone" or "Anyone with the link"
+3. The script must have a doGet() function for data retrieval
+4. Try opening the URL directly in your browser to see if it responds
+5. Check the Google Apps Script deployment URL is correct
+
+Current URL: ${apiUrl}
+
+Error: ${errorMessage}`;
+          }
+
           setError(finalError);
           setData([]);
         } else {

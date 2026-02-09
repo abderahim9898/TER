@@ -1,11 +1,10 @@
 import { useState } from "react";
 import GoogleSheetsTable from "@/components/GoogleSheetsTable";
 import WorkerTaskModal from "@/components/WorkerTaskModal";
-import ExcelUploadSection from "@/components/ExcelUploadSection";
 import { useGoogleSheetsData } from "@/hooks/useGoogleSheetsData";
 
 export default function Index() {
-  const apiUrl = "/api/demo";
+  const apiUrl = "https://script.google.com/macros/s/AKfycbyE2O3Psj6gCqc3vHxk71ShqFp9KFaZMsgR-LQryj5U671uHgBNg3tNC3HblSeX2e0/exec";
   const { data } = useGoogleSheetsData(apiUrl);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedFinca, setSelectedFinca] = useState("");
@@ -49,9 +48,6 @@ export default function Index() {
           </button>
         </div>
       </div>
-
-      {/* Excel Upload Section */}
-      <ExcelUploadSection language="fr" />
 
       {/* Main Content */}
       <div className="max-w-7xl mx-auto">

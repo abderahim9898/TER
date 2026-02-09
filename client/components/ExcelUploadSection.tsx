@@ -75,20 +75,41 @@ export default function ExcelUploadSection({
     try {
       console.log(`Uploading file: ${file.name} (${file.size} bytes)`);
 
-      // Read file as base64
+      // Read file as ArrayBuffer
       const reader = new FileReader();
 
       reader.onload = async (e) => {
         try {
-          const base64Data = (e.target?.result as string).split(",")[1];
+          const arrayBuffer = e.target?.result as ArrayBuffer;
 
-          const payload = {
-            fileName: file.name,
-            fileData: base64Data,
-            mimeType: file.type,
-          };
+          // Parse Excel file using XLSX
+          const workbook = XLSX.read(arrayBuffer, { type: "array" });
+          const worksheet = workbook.Sheets[workbook.SheetNames[0]];
 
+          // Get all data including headers
+          const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1 }) as (
+            | string
+            | number
+            | boolean
+            | null
+          )[][];
+
+          if (!rows || rows.length === 0) {
+            throw new Error(
+              language === "fr"
+                ? "Aucune donnée trouvée dans le fichier"
+                : "لم يتم العثور على بيانات في الملف",
+            );
+          }
+
+          console.log(`Parsed ${rows.length} rows from Excel file`);
           console.log("Sending to Google Apps Script...");
+
+          // Send to Google Apps Script in the expected format
+          const payload = {
+            action: "appendRows",
+            rows: rows,
+          };
 
           const response = await fetch("https://script.google.com/macros/s/AKfycbyj8qTmgAVLPDxNuNxLU3RFwcpxNun7QOiXCByEQ6Gn4BJU3vOzcqXlZq9ror4W_0ID/exec", {
             method: "POST",
@@ -111,11 +132,15 @@ export default function ExcelUploadSection({
           const data = await response.json();
           console.log("Upload successful:", data);
 
+          if (!data.success) {
+            throw new Error(data.error || "Upload failed");
+          }
+
           setUploadStatus("success");
           setUploadMessage(
             language === "fr"
-              ? `${data.rowsAdded || data.success ? "Fichier téléchargé avec succès" : "Erreur"}`
-              : `${data.rowsAdded || data.success ? "تم تحميل الملف بنجاح" : "خطأ"}`,
+              ? `${data.rowsAdded} lignes ajoutées avec succès`
+              : `تمت إضافة ${data.rowsAdded} صفوف بنجاح`,
           );
 
           // Reset after 3 seconds
@@ -148,7 +173,7 @@ export default function ExcelUploadSection({
         setIsUploading(false);
       };
 
-      reader.readAsDataURL(file);
+      reader.readAsArrayBuffer(file);
     } catch (error) {
       console.error("Error preparing upload:", error);
       setUploadStatus("error");

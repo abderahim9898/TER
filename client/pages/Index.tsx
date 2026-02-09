@@ -5,7 +5,7 @@ import ExcelUploadSection from "@/components/ExcelUploadSection";
 import { useGoogleSheetsData } from "@/hooks/useGoogleSheetsData";
 
 export default function Index() {
-  const apiUrl = "https://script.google.com/macros/s/AKfycbzsxynWMIr6onzID8StqaAJLJ6xE8OK_rCMmetCotD6NKZkJ-Ow0cxdcUPGwdt1VBN_/exec";
+  const apiUrl = "https://script.google.com/macros/s/AKfycbyE2O3Psj6gCqc3vHxk71ShqFp9KFaZMsgR-LQryj5U671uHgBNg3tNC3HblSeX2e0/exec";
   const { data } = useGoogleSheetsData(apiUrl);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedFinca, setSelectedFinca] = useState("");

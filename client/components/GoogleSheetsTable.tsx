@@ -21,7 +21,7 @@ interface GoogleSheetsTableProps {
 }
 
 export default function GoogleSheetsTable({
-  apiUrl,
+  apiUrl = "https://script.google.com/macros/s/AKfycbwUp2tZEdCcuYWojq1op2yGMVwY7fTouT3pHGcxGt4thakbX5h19mxEi7JyP-5tFqG6/exec",
   rtl = false,
   language = "fr",
   onTasksClick,

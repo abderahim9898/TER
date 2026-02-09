@@ -49,9 +49,6 @@ export default function Index() {
         </div>
       </div>
 
-      {/* Excel Upload Section */}
-      <ExcelUploadSection language="fr" />
-
       {/* Main Content */}
       <div className="max-w-7xl mx-auto">
         <GoogleSheetsTable

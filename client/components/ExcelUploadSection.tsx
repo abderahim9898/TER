@@ -77,7 +77,6 @@ export default function ExcelUploadSection({
 
       const response = await fetch("https://script.google.com/macros/s/AKfycbwwB_jE_WoJJoe5ul4iOjC9myE484-aA0hR2LYrUj84oKQ7NFGlDpURVia04Xg2EGox/exec", {
         method: "POST",
-        mode:"no-crops",
         body: formData,
       });
 

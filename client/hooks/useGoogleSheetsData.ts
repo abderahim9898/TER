@@ -35,12 +35,11 @@ export function useGoogleSheetsData(apiUrl: string): UseGoogleSheetsDataResult {
 
         const response = await fetch(apiUrl, {
           signal: controller.signal,
+          method: "GET",
+          mode: "cors",
           headers: {
-            "Content-Type": "application/json",
             Accept: "application/json",
           },
-          mode: "cors",
-          credentials: "same-origin",
         });
 
         if (timeoutId) clearTimeout(timeoutId);

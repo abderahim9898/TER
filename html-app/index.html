@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gestion des Tâches</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Top Navigation Bar -->
+    <div class="top-bar">
+      <div class="navbar-container">
+        <h1 class="navbar-title">Gestion des Tâches</h1>
+        <button id="addTasksBtn" class="btn-primary btn-disabled" title="Please select a FINCA with password">
+          + <span class="btn-text">Ajouter des tâches</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+      <!-- Google Sheets Table Section -->
+      <div class="table-section">
+        <!-- FINCA Selection & Filter Bar -->
+        <div class="filter-bar">
+          <div class="filter-group">
+            <label for="fincaSelect">Sélectionner FINCA:</label>
+            <select id="fincaSelect" class="select-input">
+              <option value="">-- Choisir une FINCA --</option>
+            </select>
+          </div>
+          <button id="unlockBtn" class="btn-secondary">Déverrouiller</button>
+        </div>
+
+        <!-- Protected Access Message (shown when locked) -->
+        <div id="protectedAccessMsg" class="protected-message" style="display: none;">
+          <p>Veuillez d'abord sélectionner une FINCA et entrer le mot de passe</p>
+        </div>
+
+        <!-- Password Dialog -->
+        <div id="passwordDialog" class="modal hidden">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h2 class="modal-title">Entrez le mot de passe FINCA</h2>
+              <button class="modal-close" id="passwordDialogClose">&times;</button>
+            </div>
+            <div class="modal-body">
+              <input type="password" id="passwordInput" class="input-field" placeholder="Mot de passe">
+            </div>
+            <div class="modal-footer">
+              <button class="btn-secondary" id="passwordCancelBtn">Annuler</button>
+              <button class="btn-primary" id="passwordSubmitBtn">Confirmer</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Data Table -->
+        <div id="tableContainer" style="display: none;">
+          <div class="table-wrapper">
+            <table id="dataTable" class="data-table">
+              <thead>
+                <tr>
+                  <th>FINCA</th>
+                  <th>EQUIPE</th>
+                  <th>NOM</th>
+                  <th>TÂCHE</th>
+                </tr>
+              </thead>
+              <tbody id="tableBody">
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Pagination -->
+          <div class="pagination-container">
+            <div class="pagination-info">
+              <label for="itemsPerPage">Lignes par page:</label>
+              <select id="itemsPerPage" class="select-input">
+                <option value="5">5</option>
+                <option value="10">10</option>
+                <option value="25">25</option>
+                <option value="50">50</option>
+              </select>
+            </div>
+            <div id="pageInfo" class="page-info"></div>
+            <div class="pagination-buttons">
+              <button id="prevBtn" class="btn-pagination">← Précédent</button>
+              <div id="pageNumbers" class="page-numbers"></div>
+              <button id="nextBtn" class="btn-pagination">Suivant →</button>
+            </div>
+          </div>
+
+          <!-- Row Count -->
+          <p id="rowCount" class="row-count"></p>
+        </div>
+
+        <!-- Loading & Error States -->
+        <div id="loadingState" class="loading-state" style="display: none;">
+          <p>Chargement des données...</p>
+        </div>
+
+        <div id="errorState" class="error-state" style="display: none;">
+          <p id="errorMessage"></p>
+        </div>
+      </div>
+
+      <!-- Excel Upload Section -->
+      <div class="upload-section">
+        <div class="upload-card">
+          <div class="upload-content">
+            <form id="uploadForm" class="upload-form">
+              <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" style="display: none;">
+              <button type="button" id="selectFileBtn" class="btn-upload">
+                📤 <span>Sélectionner un Fichier</span>
+              </button>
+            </form>
+
+            <!-- Upload Status Messages -->
+            <div id="uploadSuccess" class="status-success" style="display: none;">
+              <span id="successMessage"></span>
+            </div>
+            <div id="uploadError" class="status-error" style="display: none;">
+              <span id="errorUploadMessage"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Upload Password Dialog -->
+        <div id="uploadPasswordDialog" class="modal hidden">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h2 class="modal-title">Entrez le mot de passe admin</h2>
+              <button class="modal-close" id="uploadPasswordDialogClose">&times;</button>
+            </div>
+            <div class="modal-body">
+              <input type="password" id="uploadPasswordInput" class="input-field" placeholder="Mot de passe">
+            </div>
+            <div class="modal-footer">
+              <button class="btn-secondary" id="uploadPasswordCancelBtn">Annuler</button>
+              <button class="btn-primary" id="uploadPasswordSubmitBtn">Confirmer</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Worker Task Modal -->
+      <div id="workerModal" class="modal hidden">
+        <div class="modal-content modal-large">
+          <div class="modal-header">
+            <h2 class="modal-title">Gestion des Tâches</h2>
+            <span id="workerCount" class="worker-badge"></span>
+            <button class="modal-close" id="workerModalClose">&times;</button>
+          </div>
+          
+          <div class="modal-body modal-body-large">
+            <!-- Filter Toolbar -->
+            <div class="filter-toolbar">
+              <input type="text" id="searchInput" class="input-field" placeholder="Rechercher...">
+              <select id="equipeFilter" class="select-input">
+                <option value="">Tous les EQUIPE</option>
+              </select>
+              <select id="modalFincaFilter" class="select-input">
+                <option value="">Tous les FINCA</option>
+              </select>
+            </div>
+
+            <!-- Action Bar -->
+            <div class="action-bar">
+              <div class="action-row">
+                <input type="checkbox" id="selectAllCheckbox">
+                <label for="selectAllCheckbox">Sélectionner tous</label>
+              </div>
+              <div class="action-row">
+                <input type="text" id="taskInput" class="input-field" placeholder="Saisir une tâche">
+                <button id="applyTaskBtn" class="btn-secondary">Appliquer la tâche</button>
+              </div>
+              <div class="action-row">
+                <input type="number" id="heuresInput" class="input-field" placeholder="Heures réelles">
+                <button id="applyHeuresBtn" class="btn-secondary">Appliquer les heures</button>
+              </div>
+            </div>
+
+            <!-- Worker Table -->
+            <div class="worker-table-wrapper">
+              <table class="worker-table">
+                <thead>
+                  <tr>
+                    <th style="width: 40px;">✓</th>
+                    <th>NOM</th>
+                    <th>EQUIPE</th>
+                    <th>TÂCHE</th>
+                    <th>Heures</th>
+                  </tr>
+                </thead>
+                <tbody id="workerTableBody">
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button class="btn-secondary" id="exportAllBtn">📥 Télécharger tout</button>
+            <button class="btn-secondary" id="exportSelectedBtn">📥 Télécharger sélection</button>
+            <button class="btn-secondary" id="workerModalCloseBtn">Fermer</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Overlay -->
+      <div id="modalOverlay" class="modal-overlay hidden"></div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="js/translations.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/modals.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

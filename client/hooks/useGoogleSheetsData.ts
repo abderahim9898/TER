@@ -113,10 +113,23 @@ export function useGoogleSheetsData(apiUrl: string): UseGoogleSheetsDataResult {
 
         if (isLastAttempt) {
           // All retries exhausted
-          const finalError =
-            isNetworkError && apiUrl === "/api/sheets"
-              ? `${errorMessage}. Make sure the backend server is running and the GOOGLE_SHEETS_URL environment variable is configured correctly.`
-              : errorMessage;
+          let finalError = errorMessage;
+
+          if (apiUrl.includes("script.google.com")) {
+            finalError = `Cannot connect to Google Apps Script.
+
+Troubleshooting steps:
+1. Verify the Google Apps Script is deployed as a "Web app"
+2. Check deployment settings: "Who has access" should be "Anyone" or "Anyone with the link"
+3. The script must have a doGet() function for data retrieval
+4. Try opening the URL directly in your browser to see if it responds
+5. Check the Google Apps Script deployment URL is correct
+
+Current URL: ${apiUrl}
+
+Error: ${errorMessage}`;
+          }
+
           setError(finalError);
           setData([]);
         } else {

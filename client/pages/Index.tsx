@@ -1,7 +1,6 @@
 import { useState } from "react";
 import GoogleSheetsTable from "@/components/GoogleSheetsTable";
 import WorkerTaskModal from "@/components/WorkerTaskModal";
-import ExcelUploadSection from "@/components/ExcelUploadSection";
 import { useGoogleSheetsData } from "@/hooks/useGoogleSheetsData";
 
 export default function Index() {

@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Upload, AlertCircle, Check } from "lucide-react";
-import * as XLSX from "xlsx";
 import {
   Dialog,
   DialogContent,
@@ -73,109 +72,39 @@ export default function ExcelUploadSection({
     setUploadStatus("idle");
 
     try {
-      console.log(`Uploading file: ${file.name} (${file.size} bytes)`);
+      const formData = new FormData();
+      formData.append("file", file);
 
-      // Read file as ArrayBuffer
-      const reader = new FileReader();
+      const response = await fetch("https://script.google.com/macros/s/AKfycbwwB_jE_WoJJoe5ul4iOjC9myE484-aA0hR2LYrUj84oKQ7NFGlDpURVia04Xg2EGox/exec", {
+        method: "POST",
+        body: formData,
+      });
 
-      reader.onload = async (e) => {
-        try {
-          const arrayBuffer = e.target?.result as ArrayBuffer;
-
-          // Parse Excel file using XLSX
-          const workbook = XLSX.read(arrayBuffer, { type: "array" });
-          const worksheet = workbook.Sheets[workbook.SheetNames[0]];
-
-          // Get all data including headers
-          const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1 }) as (
-            | string
-            | number
-            | boolean
-            | null
-          )[][];
-
-          if (!rows || rows.length === 0) {
-            throw new Error(
-              language === "fr"
-                ? "Aucune donnée trouvée dans le fichier"
-                : "لم يتم العثور على بيانات في الملف",
-            );
-          }
-
-          console.log(`Parsed ${rows.length} rows from Excel file`);
-          console.log("Sending to Google Apps Script...");
-
-          // Send to Google Apps Script in the expected format
-          const payload = {
-            action: "appendRows",
-            rows: rows,
-          };
-
-          const response = await fetch("https://script.google.com/macros/s/AKfycbyj8qTmgAVLPDxNuNxLU3RFwcpxNun7QOiXCByEQ6Gn4BJU3vOzcqXlZq9ror4W_0ID/exec", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify(payload),
-          });
-
-          console.log(`Response status: ${response.status}`);
-
-          if (!response.ok) {
-            const errorText = await response.text();
-            console.error("Upload error response:", errorText);
-            throw new Error(
-              `Upload failed: ${response.status} ${response.statusText}`,
-            );
-          }
-
-          const data = await response.json();
-          console.log("Upload successful:", data);
-
-          if (!data.success) {
-            throw new Error(data.error || "Upload failed");
-          }
-
-          setUploadStatus("success");
-          setUploadMessage(
-            language === "fr"
-              ? `${data.rowsAdded} lignes ajoutées avec succès`
-              : `تمت إضافة ${data.rowsAdded} صفوف بنجاح`,
-          );
-
-          // Reset after 3 seconds
-          setTimeout(() => {
-            setUploadStatus("idle");
-            setUploadMessage("");
-            setSelectedFile(null);
-          }, 3000);
-        } catch (error) {
-          console.error("Upload error:", error);
-          setUploadStatus("error");
-          setUploadMessage(
-            error instanceof Error
-              ? error.message
-              : language === "fr"
-                ? "Erreur lors du téléchargement"
-                : "خطأ في التحميل",
-          );
-          setIsUploading(false);
-        }
-      };
-
-      reader.onerror = () => {
-        setUploadStatus("error");
-        setUploadMessage(
-          language === "fr"
-            ? "Erreur lors de la lecture du fichier"
-            : "خطأ في قراءة الملف",
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(
+          errorData.error ||
+            (language === "fr"
+              ? "Erreur lors du téléchargement"
+              : "خطأ في التحميل"),
         );
-        setIsUploading(false);
-      };
+      }
 
-      reader.readAsArrayBuffer(file);
+      const data = await response.json();
+      setUploadStatus("success");
+      setUploadMessage(
+        language === "fr"
+          ? `${data.rowsAdded} lignes ajoutées avec succès`
+          : `تمت إضافة ${data.rowsAdded} صفوف بنجاح`,
+      );
+
+      // Reset after 3 seconds
+      setTimeout(() => {
+        setUploadStatus("idle");
+        setUploadMessage("");
+        setSelectedFile(null);
+      }, 3000);
     } catch (error) {
-      console.error("Error preparing upload:", error);
       setUploadStatus("error");
       setUploadMessage(
         error instanceof Error
@@ -184,6 +113,7 @@ export default function ExcelUploadSection({
             ? "Erreur lors du téléchargement"
             : "خطأ في التحميل",
       );
+    } finally {
       setIsUploading(false);
     }
   };
